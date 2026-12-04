@@ -9,8 +9,9 @@ import pandas as pd
 import numpy as np
 import geopandas as gpd
 
-from transports_publics_france.segments.unique_segment import create_unique_segments
+from transports_publics_france.segments.unique_segment import create_unique_segments, get_available_modes
 from transports_publics_france.stops.stop_indicators import get_active_service_ids
+from transports_publics_france.config import ROUTE_TYPE_GTFS
 
 
 def haversine_dist(lat1, lon1, lat2, lon2):
@@ -209,70 +210,34 @@ def freq_segments(feed, df_unique_segments, service_ids, route_type):
     return df_res
 
 
-def segment_indicators(
-    feed,
-    active_service_ids: list[str],
-    df_segments_bus: pd.DataFrame,
-    df_segments_tram: pd.DataFrame,
-):
-    """
-    compute indicators for each road segment for a given analysis date
-    Args:
-        feed: gtfs_kit Feed object
-            Loaded GTFS feed
-        active_service_ids: list[str]: List of active services for the chosen date
-        df_segments_bus (pd.DataFrame): Table of the unique bus segments
-        df_segments_tram (pd.DataFrame): Table of the unique tram segments
-
-    Returns: Tuple of GeoDataFrame : (indicators_bus, indicators_tram)
-    """
-
-    # Frequency
-    indic_bus = freq_segments(feed, df_segments_bus, active_service_ids, route_type=3)
-    indic_tram = freq_segments(feed, df_segments_tram, active_service_ids, route_type=0)
-
-    # GeoDataFrames
-    gdf_bus = gpd.GeoDataFrame(indic_bus, geometry="geometry", crs="EPSG:4326")
-    gdf_tram = gpd.GeoDataFrame(indic_tram, geometry="geometry", crs="EPSG:4326")
-
-    return gdf_bus, gdf_tram
-
-
 if __name__ == "__main__":
-    GTFS_ZIP_PATH = "data/TAM_MMM_GTFS.zip"  # À modifier
+    GTFS_ZIP_PATH = "data/GTFS_STAR_BUS_METRO_EN_COURS.zip"  # À modifier
     DATE_OBJ = date.today()  # À modifier
     DATE_STR = DATE_OBJ.strftime("%Y%m%d")
 
-    # Load GTFS
     print("Chargement du GTFS...")
     feed = gk.read_feed(GTFS_ZIP_PATH, dist_units="km")
+
     active_service_ids = get_active_service_ids(feed, DATE_STR)
+    available_modes = get_available_modes(feed)
 
-    # Load unique segments table
-    df_unique_segments_bus = create_unique_segments(feed, route_type=3)
-    df_unique_segments_tram = create_unique_segments(feed, route_type=0)
+    for mode, mode_name in ROUTE_TYPE_GTFS.items():
+        if mode not in available_modes:
+            continue
 
-    # Compute segment indicators
-    indicateurs_bus, indicateurs_tram = segment_indicators(
-        feed, active_service_ids, df_unique_segments_bus, df_unique_segments_tram
-    )
+        print(f"\nCréation des indicateurs par tronçon pour le {mode_name}...")
 
-    # CSV export
-    indicateurs_bus.drop(columns=["geometry"], errors="ignore").to_csv(
-        f"output/indicateurs_troncons_bus_{DATE_STR}.csv",
-        index=False,
-        encoding="utf-8-sig",
-    )
-    indicateurs_tram.drop(columns=["geometry"], errors="ignore").to_csv(
-        f"output/indicateurs_troncons_tram_{DATE_STR}.csv",
-        index=False,
-        encoding="utf-8-sig",
-    )
+        df_unique_segments = create_unique_segments(feed, route_type=mode)
+        indicateurs = freq_segments(feed, df_unique_segments, active_service_ids, route_type=mode)
+        gdf_bus = gpd.GeoDataFrame(indicateurs, geometry="geometry", crs="EPSG:4326")
 
-    # GeoJSON export
-    indicateurs_bus.to_file(
-        f"output/indicateurs_troncons_bus_{DATE_STR}.geojson", driver="GeoJSON"
-    )
-    indicateurs_tram.to_file(
-        f"output/indicateurs_troncons_tram_{DATE_STR}.geojson", driver="GeoJSON"
-    )
+        # Exports
+        indicateurs.drop(columns=["geometry"], errors="ignore").to_csv(
+            f"data/indicateurs_troncons_{mode_name}_{DATE_STR}.csv",
+            index=False,
+            encoding="utf-8-sig",
+            sep=";",
+        )
+        indicateurs.to_file(
+            f"data/indicateurs_troncons_{mode_name}_{DATE_STR}.geojson", driver="GeoJSON"
+        )

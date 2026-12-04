@@ -8,8 +8,7 @@ import pandas as pd
 import geopandas as gpd
 from shapely.geometry import LineString
 
-GTFS_ZIP_PATH = "data/TAM_MMM_GTFS.zip"  # À modifier
-# TODO: absolument modifier ce chemin
+from transports_publics_france.config import ROUTE_TYPE_GTFS
 
 
 def create_unique_segments(feed, route_type):
@@ -22,8 +21,7 @@ def create_unique_segments(feed, route_type):
     feed : gtfs_kit Feed object
         Feed GTFS loaded
     route_type : int
-        GTFS route type (0=tram, 3=bus, etc.)
-    # TODO: prendre plus de modes en compte, pas seulement bus et tram
+        GTFS route type (0=tram, 1=metro, 2=train, 3=bus, etc.)
 
     Returns:
     --------
@@ -50,6 +48,10 @@ def create_unique_segments(feed, route_type):
     # 2. Filter trips for the given route type
     routes_filtrees = feed.routes[feed.routes["route_type"] == route_type]["route_id"]
     trips_filtres = feed.trips[feed.trips["route_id"].isin(routes_filtrees)]
+
+    if trips_filtres.empty:
+        print(f"  ⚠ Aucun trip pour route_type={route_type}, mode ignoré")
+        return pd.DataFrame()  # Return empty DataFrame
 
     # 3. Join stop_times with the filtered trips
     stop_times = feed.stop_times.merge(
@@ -167,27 +169,37 @@ def create_unique_segments(feed, route_type):
     return gdf
 
 
+def get_available_modes(feed):
+    """
+    Get the list of available modes in the GTFS feed
+    Args:
+        feed: gtfs_kit Feed object
+            Loaded GTFS feed
+    Returns: list of available modes
+    """
+    codes = feed.routes["route_type"].astype(int).unique()
+    return sorted(code for code in codes if code in ROUTE_TYPE_GTFS)
+
+
 if __name__ == "__main__":
-    # Load GTFS feed
+    GTFS_ZIP_PATH = "data/GTFS_STAR_BUS_METRO_EN_COURS.zip"  # À modifier
     feed = gk.read_feed(GTFS_ZIP_PATH, dist_units="km")
 
-    # Create unique segments for bus and tram
-    print("=" * 70)
-    print("CRÉATION DES TRONÇONS UNIQUES")
-    print("=" * 70)
+    available_modes = get_available_modes(feed)
+    if not available_modes:
+        print("⚠ Aucun mode de transport disponible dans le GTFS")
 
-    # Bus (route_type = 3)
-    troncons_bus = create_unique_segments(feed, route_type=3)
-    troncons_bus.drop(columns=["geometry"], errors="ignore").to_csv(
-        "output/troncons_uniques_bus.csv", index=False, encoding="utf-8-sig"
-    )
+    for mode, mode_name in ROUTE_TYPE_GTFS.items():
+        if mode not in available_modes:
+            continue
+        print(f"\nCréation des tronçons uniques pour le {mode_name}...")
+        troncons = create_unique_segments(feed, route_type=mode)
 
-    # Tram (route_type = 0)
-    troncons_tram = create_unique_segments(feed, route_type=0)
-    troncons_tram.drop(columns=["geometry"], errors="ignore").to_csv(
-        "output/troncons_uniques_tram.csv", index=False, encoding="utf-8-sig"
-    )
-
-    print("\n" + "=" * 70)
-    print("✓ TRAITEMENT TERMINÉ")
-    print("=" * 70)
+        if troncons is None or troncons.empty:
+            continue
+        troncons.drop(columns=["geometry"], errors="ignore").to_csv(
+            f"data/troncons_uniques_{mode_name.lower()}.csv",
+            index=False,
+            encoding="utf-8-sig",
+            sep=";",
+        )
