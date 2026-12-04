@@ -1,9 +1,13 @@
 """
-POC - GTFS analysis: Indicators for each stop for a given day
-Get for each stop: number of passages, first and last departure
+Get for each stop the number of passages, first and last departure
+Works only with GTFS data in txt format within a zip file
 """
 
+from datetime import date
+import gtfs_kit as gk
 import pandas as pd
+
+from transports_publics_france.config import DAYS_EN
 
 
 def get_active_service_ids(feed, date_str):
@@ -12,16 +16,17 @@ def get_active_service_ids(feed, date_str):
     Taking into account calendar and calendar_dates
     Args:
         feed: gtfs_kit Feed object
-        date_str (str): Date in 'YYYYMMDD' format
+        date_str (str): Date string in YYYYMMDD format
     Returns:
         list[str]: active service_id list
     """
     date_obj = pd.to_datetime(date_str, format="%Y%m%d")
+    day_of_week = DAYS_EN[date_obj.weekday()]
     day_of_week = date_obj.strftime("%A").lower()  # lundi, mardi, etc.
 
     service_ids = set()
 
-    # 1. Verify calendar.txt
+    # Verify calendar.txt
     if hasattr(feed, "calendar") and feed.calendar is not None:
         calendar = feed.calendar.copy()
         # Convert dates
@@ -37,7 +42,7 @@ def get_active_service_ids(feed, date_str):
 
         service_ids.update(services_calendar)
 
-    # 2. Verify calendar_dates.txt (exceptions)
+    # Verify calendar_dates.txt (exceptions)
     if hasattr(feed, "calendar_dates") and feed.calendar_dates is not None:
         calendar_dates = feed.calendar_dates.copy()
         calendar_dates["date"] = pd.to_datetime(calendar_dates["date"], format="%Y%m%d")
@@ -51,7 +56,7 @@ def get_active_service_ids(feed, date_str):
                 service_ids.discard(row["service_id"])
 
     service_ids = list(service_ids)
-    print(f"✓ Services actifs le {date_str} : {len(service_ids)} service(s)")
+    print(f"✓ Services actifs le {date_obj.strftime('%Y-%m-%d')} : {len(service_ids)} service(s)")
     return service_ids
 
 
@@ -67,6 +72,9 @@ def stops_indicators(feed, active_service_ids: list[str], date_str: str):
 
     Returns:
         Panda Dataframe with one row of indicators per stop.
+
+    TODO: ajouter le mode des lignes desservant l'arrêt
+    Format JSON car plusieurs modes possibles pour un même arrêt
     """
     print("\nCalcul des indicateurs aux arrêts...")
 
@@ -126,7 +134,7 @@ def stops_indicators(feed, active_service_ids: list[str], date_str: str):
         lambda x: str(x).replace("0 days ", " ").strip()
     )
 
-    # RReorganize the columns
+    # Reorganize the columns
     indicateurs = indicateurs[
         [
             "stop_id",
@@ -148,3 +156,19 @@ def stops_indicators(feed, active_service_ids: list[str], date_str: str):
 
     print(f"✓ Indicateurs calculés pour {len(indicateurs)} arrêts")
     return indicateurs
+
+if __name__ == "__main__":
+
+    GTFS_ZIP_PATH = "data/GTFS_STAR_BUS_METRO_EN_COURS.zip"  # À modifier
+    DATE_OBJ = date.today()  # À modifier
+
+    DATE_STR = DATE_OBJ.strftime("%Y%m%d")  # chaîne pour gtfs_kit
+
+    feed = gk.read_feed(GTFS_ZIP_PATH, dist_units="km")  # "km" ou "m"
+    active_service_ids = get_active_service_ids(feed, DATE_STR)
+    stop_indicators_df = stops_indicators(feed, active_service_ids, DATE_STR)
+    print(stop_indicators_df.head())
+
+    stop_indicators_df.to_csv(
+        f"data/indicateurs_arrets_{DATE_STR}.csv", index=False, sep=";"
+    )

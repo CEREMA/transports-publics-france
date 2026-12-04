@@ -3,6 +3,7 @@ Compute the frequency and average speed for each unique segment
 Based on stop_parent_id, all directions combined
 """
 
+from datetime import date
 import gtfs_kit as gk
 import pandas as pd
 import numpy as np
@@ -10,9 +11,6 @@ import geopandas as gpd
 
 from transports_publics_france.segments.unique_segment import create_unique_segments
 from transports_publics_france.stops.stop_indicators import get_active_service_ids
-
-GTFS_ZIP_PATH = "data/TAM_MMM_GTFS.zip"  # À modifier
-# TODO: absolument modifier ce chemin
 
 
 def haversine_dist(lat1, lon1, lat2, lon2):
@@ -157,7 +155,7 @@ def freq_segments(feed, df_unique_segments, service_ids, route_type):
 
     df_passages = pd.DataFrame(passages_list)
 
-    # Agregate each stop pair (all directions combined)
+    # Aggregate each stop pair (all directions combined)
     # Number of passages and average duration
     pair_stats = (
         df_passages.groupby("stop_pair")
@@ -211,7 +209,7 @@ def freq_segments(feed, df_unique_segments, service_ids, route_type):
     return df_res
 
 
-def compute_segment_indicators(
+def segment_indicators(
     feed,
     active_service_ids: list[str],
     df_segments_bus: pd.DataFrame,
@@ -241,39 +239,40 @@ def compute_segment_indicators(
 
 
 if __name__ == "__main__":
-    date_calcul = "20251123"
-    # TODO: passer date en dynamique
+    GTFS_ZIP_PATH = "data/TAM_MMM_GTFS.zip"  # À modifier
+    DATE_OBJ = date.today()  # À modifier
+    DATE_STR = DATE_OBJ.strftime("%Y%m%d")
 
     # Load GTFS
     print("Chargement du GTFS...")
     feed = gk.read_feed(GTFS_ZIP_PATH, dist_units="km")
-    active_service_ids = get_active_service_ids(feed, date_calcul)
+    active_service_ids = get_active_service_ids(feed, DATE_STR)
 
     # Load unique segments table
     df_unique_segments_bus = create_unique_segments(feed, route_type=3)
     df_unique_segments_tram = create_unique_segments(feed, route_type=0)
 
     # Compute segment indicators
-    indicateurs_bus, indicateurs_tram = compute_segment_indicators(
+    indicateurs_bus, indicateurs_tram = segment_indicators(
         feed, active_service_ids, df_unique_segments_bus, df_unique_segments_tram
     )
 
     # CSV export
     indicateurs_bus.drop(columns=["geometry"], errors="ignore").to_csv(
-        f"output/indicateurs_troncons_bus_{date_calcul}.csv",
+        f"output/indicateurs_troncons_bus_{DATE_STR}.csv",
         index=False,
         encoding="utf-8-sig",
     )
     indicateurs_tram.drop(columns=["geometry"], errors="ignore").to_csv(
-        f"output/indicateurs_troncons_tram_{date_calcul}.csv",
+        f"output/indicateurs_troncons_tram_{DATE_STR}.csv",
         index=False,
         encoding="utf-8-sig",
     )
 
     # GeoJSON export
     indicateurs_bus.to_file(
-        f"output/indicateurs_troncons_bus_{date_calcul}.geojson", driver="GeoJSON"
+        f"output/indicateurs_troncons_bus_{DATE_STR}.geojson", driver="GeoJSON"
     )
     indicateurs_tram.to_file(
-        f"output/indicateurs_troncons_tram_{date_calcul}.geojson", driver="GeoJSON"
+        f"output/indicateurs_troncons_tram_{DATE_STR}.geojson", driver="GeoJSON"
     )
