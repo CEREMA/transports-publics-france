@@ -56,7 +56,9 @@ def get_active_service_ids(feed, date_str):
                 service_ids.discard(row["service_id"])
 
     service_ids = list(service_ids)
-    print(f"✓ Services actifs le {date_obj.strftime('%Y-%m-%d')} : {len(service_ids)} service(s)")
+    print(
+        f"✓ Services actifs le {date_obj.strftime('%Y-%m-%d')} : {len(service_ids)} service(s)"
+    )
     return service_ids
 
 
@@ -156,6 +158,7 @@ def stops_indicators(feed, active_service_ids: list[str], date_str: str):
 
     print(f"✓ Indicateurs calculés pour {len(indicateurs)} arrêts")
     return indicateurs
+
 
 if __name__ == "__main__":
 

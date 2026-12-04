@@ -9,7 +9,10 @@ import pandas as pd
 import numpy as np
 import geopandas as gpd
 
-from transports_publics_france.segments.unique_segment import create_unique_segments, get_available_modes
+from transports_publics_france.segments.unique_segment import (
+    create_unique_segments,
+    get_available_modes,
+)
 from transports_publics_france.stops.stop_indicators import get_active_service_ids
 from transports_publics_france.config import ROUTE_TYPE_GTFS
 
@@ -228,7 +231,9 @@ if __name__ == "__main__":
         print(f"\nCréation des indicateurs par tronçon pour le {mode_name}...")
 
         df_unique_segments = create_unique_segments(feed, route_type=mode)
-        indicateurs = freq_segments(feed, df_unique_segments, active_service_ids, route_type=mode)
+        indicateurs = freq_segments(
+            feed, df_unique_segments, active_service_ids, route_type=mode
+        )
         gdf_bus = gpd.GeoDataFrame(indicateurs, geometry="geometry", crs="EPSG:4326")
 
         # Exports
@@ -239,5 +244,6 @@ if __name__ == "__main__":
             sep=";",
         )
         indicateurs.to_file(
-            f"data/indicateurs_troncons_{mode_name}_{DATE_STR}.geojson", driver="GeoJSON"
+            f"data/indicateurs_troncons_{mode_name}_{DATE_STR}.geojson",
+            driver="GeoJSON",
         )
