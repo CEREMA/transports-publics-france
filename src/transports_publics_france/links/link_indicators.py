@@ -1,5 +1,5 @@
 """
-Compute the frequency and average speed for each unique segment
+Compute the frequency and average speed for each unique link
 Based on stop_parent_id, all directions combined
 """
 
@@ -8,9 +8,10 @@ import gtfs_kit as gk
 import pandas as pd
 import numpy as np
 import geopandas as gpd
+from loguru import logger
 
-from transports_publics_france.segments.unique_segment import (
-    create_unique_segments,
+from transports_publics_france.links.unique_link import (
+    create_unique_links,
     get_available_modes,
 )
 from transports_publics_france.stops.stop_indicators import get_active_service_ids
@@ -72,16 +73,16 @@ def prepare_parent_stops_mapping(feed):
     )
 
 
-def freq_segments(feed, df_unique_segments, service_ids, route_type):
+def freq_links(feed, df_unique_links, service_ids, route_type):
     """
-    Frequency and average speed for each unique segment
+    Frequency and average speed for each unique link
 
     Parameters:
     -----------
     feed : gtfs_kit Feed object
         Loaded GTFS feed
-    df_unique_segments : DataFrame
-        Table of unique segments with the columns:
+    df_unique_links : DataFrame
+        Table of unique links with the columns:
         stop_depart_parent_id, stop_arrivee_parent_id, troncon_unique_id, etc.
     service_ids : list
         List of active service_ids for the analyzed date
@@ -90,9 +91,9 @@ def freq_segments(feed, df_unique_segments, service_ids, route_type):
 
     Returns:
     --------
-    DataFrame with frequency and average speed per segment
+    DataFrame with frequency and average speed per link
     """
-    print("\nCalcul de la fréquentation par tronçon unique...")
+    logger.info("\nCalcul de la fréquentation par tronçon unique...")
 
     # Mapping stop_id -> parent_station
     mapping_parent = prepare_parent_stops_mapping(feed)
@@ -103,7 +104,7 @@ def freq_segments(feed, df_unique_segments, service_ids, route_type):
     trips_actifs = trips_actifs[
         trips_actifs["route_id"].isin(routes_filtrees["route_id"])
     ]
-    print(f"✓ {len(trips_actifs)} trips actifs")
+    logger.info(f"✓ {len(trips_actifs)} trips actifs")
 
     # Complete stop_times with the necessary information
     stop_times = feed.stop_times.merge(
@@ -114,7 +115,7 @@ def freq_segments(feed, df_unique_segments, service_ids, route_type):
     # Sort by trip and sequence
     stop_times = stop_times.sort_values(["trip_id", "stop_sequence"])
 
-    print(f"✓ {len(stop_times)} stop_times à analyser")
+    logger.info(f"✓ {len(stop_times)} stop_times à analyser")
 
     # Number of passages for each pair
     passages_list = []
@@ -134,7 +135,7 @@ def freq_segments(feed, df_unique_segments, service_ids, route_type):
                 duree_secondes = temps_arrivee - temps_depart
 
                 if duree_secondes > 0:
-                    # Identify the segment (all directions combined)
+                    # Identify the link (all directions combined)
                     parent_depart = origine["stop_parent_id"]
                     parent_arrivee = destination["stop_parent_id"]
 
@@ -151,10 +152,10 @@ def freq_segments(feed, df_unique_segments, service_ids, route_type):
                         }
                     )
 
-    print(f"✓ {len(passages_list)} passages détectés")
+    logger.info(f"✓ {len(passages_list)} passages détectés")
 
     if not passages_list:
-        print("⚠ Aucun passage détecté")
+        logger.warning("⚠ Aucun passage détecté")
         return None
 
     df_passages = pd.DataFrame(passages_list)
@@ -171,17 +172,17 @@ def freq_segments(feed, df_unique_segments, service_ids, route_type):
         )
         .reset_index()
     )
-    print(f"✓ Statistiques calculées pour {len(pair_stats)} paires de stops")
+    logger.info(f"✓ Statistiques calculées pour {len(pair_stats)} paires de stops")
 
-    # Prepare join with df_unique_segments
-    # Create same the same normalized key in df_unique_segments
-    df_unique_segments["stop_pair"] = df_unique_segments.apply(
+    # Prepare join with df_unique_links
+    # Create same the same normalized key in df_unique_links
+    df_unique_links["stop_pair"] = df_unique_links.apply(
         lambda row: tuple(sorted([row["id_stop_ori"], row["id_stop_dest"]])),
         axis=1,
     )
 
     # Join stats
-    df_res = df_unique_segments.merge(pair_stats, on="stop_pair", how="left")
+    df_res = df_unique_links.merge(pair_stats, on="stop_pair", how="left")
     df_res = df_res.drop(columns=["stop_pair"])
 
     # Distance if not already present
@@ -201,14 +202,14 @@ def freq_segments(feed, df_unique_segments, service_ids, route_type):
     df_res["min_speed_kmh"] = df_res["distance_km"] / (df_res["max_dur_sec"] / 3600)
     df_res["max_speed_kmh"] = df_res["distance_km"] / (df_res["min_dur_sec"] / 3600)
 
-    # Replace NaN (segments without passages) by 0
+    # Replace NaN (links without passages) by 0
     df_res["num_passages"] = df_res["num_passages"].fillna(0).astype(int)
 
     # Sort by number of passages descending
     df_res = df_res.sort_values("num_passages", ascending=False).reset_index(drop=True)
 
-    print(f"✓ Fréquentation calculée pour {len(df_res)} tronçons uniques")
-    print(f"✓ Tronçons avec passages : {(df_res['num_passages'] > 0).sum()}")
+    logger.info(f"✓ Fréquentation calculée pour {len(df_res)} tronçons uniques")
+    logger.info(f"✓ Tronçons avec passages : {(df_res['num_passages'] > 0).sum()}")
 
     return df_res
 
@@ -218,7 +219,7 @@ if __name__ == "__main__":
     DATE_OBJ = date.today()  # À modifier
     DATE_STR = DATE_OBJ.strftime("%Y%m%d")
 
-    print("Chargement du GTFS...")
+    logger.info("Chargement du GTFS...")
     feed = gk.read_feed(GTFS_ZIP_PATH, dist_units="km")
 
     active_service_ids = get_active_service_ids(feed, DATE_STR)
@@ -228,11 +229,11 @@ if __name__ == "__main__":
         if mode not in available_modes:
             continue
 
-        print(f"\nCréation des indicateurs par tronçon pour le {mode_name}...")
+        logger.info(f"\nCréation des indicateurs par tronçon pour le {mode_name}...")
 
-        df_unique_segments = create_unique_segments(feed, route_type=mode)
-        indicateurs = freq_segments(
-            feed, df_unique_segments, active_service_ids, route_type=mode
+        df_unique_links = create_unique_links(feed, route_type=mode)
+        indicateurs = freq_links(
+            feed, df_unique_links, active_service_ids, route_type=mode
         )
         gdf_bus = gpd.GeoDataFrame(indicateurs, geometry="geometry", crs="EPSG:4326")
 
