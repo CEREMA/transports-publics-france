@@ -41,8 +41,11 @@ def prepare_parent_stops_mapping(feed: gk.Feed) -> dict:
 
 
 def freq_links(
-        feed: gk.Feed, df_unique_links: pd.DataFrame, service_ids: list[str], route_type: int
-    ) -> pd.DataFrame | None:
+    feed: gk.Feed,
+    df_unique_links: pd.DataFrame,
+    service_ids: list[str],
+    route_type: int,
+) -> pd.DataFrame | None:
     """
     Frequency and average speed for each unique link
     """

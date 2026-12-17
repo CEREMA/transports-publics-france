@@ -59,8 +59,8 @@ def get_active_service_ids(feed: gk.Feed, date_str: str) -> list[str]:
 
 
 def stops_indicators(
-        feed: gk.Feed, active_service_ids: list[str], date_str: str
-    ) -> pd.DataFrame | None:
+    feed: gk.Feed, active_service_ids: list[str], date_str: str
+) -> pd.DataFrame | None:
     """
     Compute the indicators for each stop:
     - Number of routes served
