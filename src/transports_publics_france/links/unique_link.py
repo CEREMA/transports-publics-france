@@ -165,25 +165,25 @@ def get_available_modes(feed: gk.Feed) -> list[int]:
     return sorted(code for code in codes if code in ROUTE_TYPE_GTFS)
 
 
-if __name__ == "__main__":
-    GTFS_ZIP_PATH = "data/GTFS_STAR_BUS_METRO_EN_COURS.zip"  # À modifier
-    feed = gk.read_feed(GTFS_ZIP_PATH, dist_units="km")
+# if __name__ == "__main__":
+#     GTFS_ZIP_PATH = "data/GTFS_STAR_BUS_METRO_EN_COURS.zip"  # À modifier
+#     feed = gk.read_feed(GTFS_ZIP_PATH, dist_units="km")
 
-    available_modes = get_available_modes(feed)
-    if not available_modes:
-        logger.warning("⚠ Aucun mode de transport disponible dans le GTFS")
+#     available_modes = get_available_modes(feed)
+#     if not available_modes:
+#         logger.warning("⚠ Aucun mode de transport disponible dans le GTFS")
 
-    for mode, mode_name in ROUTE_TYPE_GTFS.items():
-        if mode not in available_modes:
-            continue
-        logger.info(f"\nCréation des tronçons uniques pour le {mode_name}...")
-        troncons = create_unique_links(feed, route_type=mode)
+#     for mode, mode_name in ROUTE_TYPE_GTFS.items():
+#         if mot in available_modes:
+#             continue
+#         logger.info(f"\nCréation des tronçons uniques pour le {mode_name}...")
+#         troncons = create_unique_links(feed, route_type=mode)
 
-        if troncons is None or troncons.empty:
-            continue
-        troncons.drop(columns=["geometry"], errors="ignore").to_csv(
-            f"data/troncons_uniques_{mode_name.lower()}.csv",
-            index=False,
-            encoding="utf-8-sig",
-            sep=";",
-        )
+#         if troncons is None or troncons.empty:
+#             continue
+#         troncons.drop(columns=["geometry"], errors="ignore").to_csv(
+#             f"data/troncons_uniques_{mode_name.lower()}.csv",
+#             index=False,
+#             encoding="utf-8-sig",
+#             sep=";",
+#         )

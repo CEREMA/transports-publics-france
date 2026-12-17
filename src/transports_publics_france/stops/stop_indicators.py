@@ -3,7 +3,7 @@ Get for each stop the number of passages, first and last departure
 Works only with GTFS data in txt format within a zip file
 """
 
-from datetime import date
+# from datetime import date
 import gtfs_kit as gk
 import pandas as pd
 from loguru import logger
@@ -147,18 +147,18 @@ def stops_indicators(
     return indicators
 
 
-if __name__ == "__main__":
+# if __name__ == "__main__":
 
-    GTFS_ZIP_PATH = "data/GTFS_STAR_BUS_METRO_EN_COURS.zip"  # À modifier
-    DATE_OBJ = date.today()  # À modifier
+#     GTFS_ZIP_PATH = "data/GTFS_STAR_BUS_METRO_EN_COURS.zip"  # À modifier
+#     DATE_OBJ = date.today()  # À modifier
 
-    DATE_STR = DATE_OBJ.strftime("%Y%m%d")  # chaîne pour gtfs_kit
+#     DATE_STR = DATE_OBJ.strftime("%Y%m%d")  # chaîne pour gtfs_kit
 
-    feed = gk.read_feed(GTFS_ZIP_PATH, dist_units="km")  # "km" ou "m"
-    active_service_ids = get_active_service_ids(feed, DATE_STR)
-    stop_indicators_df = stops_indicators(feed, active_service_ids, DATE_STR)
-    logger.info(stop_indicators_df.head())
+#     feed = gk.read_feed(GTFS_ZIP_PATH, dist_units="km")  # "km" ou "m"
+#     active_service_ids = get_active_service_ids(feed, DATE_STR)
+#     stop_indicators_df = stops_indicators(feed, active_service_ids, DATE_STR)
+#     logger.info(stop_indicators_df.head())
 
-    stop_indicators_df.to_csv(
-        f"data/indicateurs_arrets_{DATE_STR}.csv", index=False, sep=";"
-    )
+#     stop_indicators_df.to_csv(
+#         f"data/indicateurs_arrets_{DATE_STR}.csv", index=False, sep=";"
+#     )

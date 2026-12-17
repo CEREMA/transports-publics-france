@@ -167,37 +167,37 @@ def freq_links(
     return df_res
 
 
-if __name__ == "__main__":
-    GTFS_ZIP_PATH = "data/GTFS_STAR_BUS_METRO_EN_COURS.zip"  # À modifier
-    DATE_OBJ = date.today()  # À modifier
-    DATE_STR = DATE_OBJ.strftime("%Y%m%d")
+# if __name__ == "__main__":
+#     GTFS_ZIP_PATH = "data/GTFS_STAR_BUS_METRO_EN_COURS.zip"  # À modifier
+#     DATE_OBJ = date.today()  # À modifier
+#     DATE_STR = DATE_OBJ.strftime("%Y%m%d")
 
-    logger.info("Chargement du GTFS...")
-    feed = gk.read_feed(GTFS_ZIP_PATH, dist_units="km")
+#     logger.info("Chargement du GTFS...")
+#     feed = gk.read_feed(GTFS_ZIP_PATH, dist_units="km")
 
-    active_service_ids = get_active_service_ids(feed, DATE_STR)
-    available_modes = get_available_modes(feed)
+#     active_service_ids = get_active_service_ids(feed, DATE_STR)
+#     available_modes = get_available_modes(feed)
 
-    for mode, mode_name in ROUTE_TYPE_GTFS.items():
-        if mode not in available_modes:
-            continue
+#     for mode, mode_name in ROUTE_TYPE_GTFS.items():
+#         if mode not in available_modes:
+#             continue
 
-        logger.info(f"\nCréation des indicateurs par tronçon pour le {mode_name}...")
+#         logger.info(f"\nCréation des indicateurs par tronçon pour le {mode_name}...")
 
-        df_unique_links = create_unique_links(feed, route_type=mode)
-        indicateurs = freq_links(
-            feed, df_unique_links, active_service_ids, route_type=mode
-        )
-        gdf_bus = gpd.GeoDataFrame(indicateurs, geometry="geometry", crs="EPSG:4326")
+#         df_unique_links = create_unique_links(feed, route_type=mode)
+#         indicateurs = freq_links(
+#             feed, df_unique_links, active_service_ids, route_type=mode
+#         )
+#         gdf_bus = gpd.GeoDataFrame(indicateurs, geometry="geometry", crs="EPSG:4326")
 
-        # Exports
-        indicateurs.drop(columns=["geometry"], errors="ignore").to_csv(
-            f"data/indicateurs_troncons_{mode_name}_{DATE_STR}.csv",
-            index=False,
-            encoding="utf-8-sig",
-            sep=";",
-        )
-        indicateurs.to_file(
-            f"data/indicateurs_troncons_{mode_name}_{DATE_STR}.geojson",
-            driver="GeoJSON",
-        )
+#         # Exports
+#         indicateurs.drop(columns=["geometry"], errors="ignore").to_csv(
+#             f"data/indicateurs_troncons_{mode_name}_{DATE_STR}.csv",
+#             index=False,
+#             encoding="utf-8-sig",
+#             sep=";",
+#         )
+#         indicateurs.to_file(
+#             f"data/indicateurs_troncons_{mode_name}_{DATE_STR}.geojson",
+#             driver="GeoJSON",
+#         )
