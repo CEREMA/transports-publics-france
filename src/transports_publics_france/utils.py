@@ -2,10 +2,12 @@
 Utility functions useful everywhere
 """
 
+import sys
 import importlib.metadata
+import numpy as np
+import pandas as pd
 import polars as pl
 from loguru import logger
-import sys
 
 
 def _flatten_nested_columns(df: pl.DataFrame) -> pl.DataFrame:
@@ -56,3 +58,36 @@ def get_package_version() -> str:
     :return: Version in SemVer format (major.minor.patch)
     """
     return importlib.metadata.version("transports-publics-france")
+
+
+def haversine_dist(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """
+    Compute the distance between two GPS points in kilometers
+    Uses the Haversine formula
+    """
+    radius = 6371  # Earth's radius in km
+
+    lat1, lon1, lat2, lon2 = map(np.radians, [lat1, lon1, lat2, lon2])
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+
+    a = np.sin(dlat / 2) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin(dlon / 2) ** 2
+    c = 2 * np.arcsin(np.sqrt(a))
+
+    return radius * c
+
+
+def convert_time_to_seconds(temps_str: str) -> int | None:
+    """
+    Convert a GTFS time (HH:MM:SS) to seconds
+    Handles hours > 24 (e.g., 25:30:00 for 01:30 the next day)
+    """
+    if pd.isna(temps_str):
+        return None
+
+    parts = str(temps_str).split(":")
+    hours = int(parts[0])
+    minutes = int(parts[1])
+    seconds = int(parts[2])
+
+    return hours * 3600 + minutes * 60 + seconds

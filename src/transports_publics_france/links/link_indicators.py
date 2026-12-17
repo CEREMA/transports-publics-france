@@ -6,7 +6,6 @@ Based on stop_parent_id, all directions combined
 from datetime import date
 import gtfs_kit as gk
 import pandas as pd
-import numpy as np
 import geopandas as gpd
 from loguru import logger
 
@@ -16,39 +15,7 @@ from transports_publics_france.links.unique_link import (
 )
 from transports_publics_france.stops.stop_indicators import get_active_service_ids
 from transports_publics_france.config import ROUTE_TYPE_GTFS
-
-
-def haversine_dist(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    """
-    Compute the distance between two GPS points in kilometers
-    Uses the Haversine formula
-    """
-    rayon = 6371  # Earth's radius in km
-
-    lat1, lon1, lat2, lon2 = map(np.radians, [lat1, lon1, lat2, lon2])
-    dlat = lat2 - lat1
-    dlon = lon2 - lon1
-
-    a = np.sin(dlat / 2) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin(dlon / 2) ** 2
-    c = 2 * np.arcsin(np.sqrt(a))
-
-    return rayon * c
-
-
-def convert_time_to_seconds(temps_str: str) -> int | None:
-    """
-    Convert a GTFS time (HH:MM:SS) to seconds
-    Handles hours > 24 (e.g., 25:30:00 for 01:30 the next day)
-    """
-    if pd.isna(temps_str):
-        return None
-
-    parts = str(temps_str).split(":")
-    hours = int(parts[0])
-    minutes = int(parts[1])
-    seconds = int(parts[2])
-
-    return hours * 3600 + minutes * 60 + seconds
+from transports_publics_france.utils import haversine_dist, convert_time_to_seconds
 
 
 def prepare_parent_stops_mapping(feed: gk.Feed) -> dict:
