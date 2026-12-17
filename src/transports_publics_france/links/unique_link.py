@@ -12,21 +12,10 @@ from loguru import logger
 from transports_publics_france.config import ROUTE_TYPE_GTFS
 
 
-def create_unique_links(feed, route_type):
+def create_unique_links(feed: gk.Feed, route_type: int) -> gpd.GeoDataFrame | None:
     """
     Create GeoDataFrame for unique route links for a given route type.
     Unique link = pair of parent stops, both directions combined, without route distinction.
-
-    Parameters:
-    -----------
-    feed : gtfs_kit Feed object
-        Feed GTFS loaded
-    route_type : int
-        GTFS route type (0=tram, 1=metro, 2=train, 3=bus, etc.)
-
-    Returns:
-    --------
-    GeoDataFrame of the unique route links
     """
     logger.info(f"\nCreation of unique route links for route_type={route_type}...")
 
@@ -87,7 +76,7 @@ def create_unique_links(feed, route_type):
     # 9. Complete with stops infos
     logger.info("  → Enrichissement avec coordonnées et noms...")
 
-    def complete_link(stop_pair):
+    def complete_link(stop_pair: tuple) -> dict:
         """Complete a link with the information of the two stops"""
         stop1, stop2 = stop_pair
 
@@ -170,14 +159,8 @@ def create_unique_links(feed, route_type):
     return gdf
 
 
-def get_available_modes(feed):
-    """
-    Get the list of available modes in the GTFS feed
-    Args:
-        feed: gtfs_kit Feed object
-            Loaded GTFS feed
-    Returns: list of available modes
-    """
+def get_available_modes(feed: gk.Feed) -> list[int]:
+    """Get the list of available modes in the GTFS feed"""
     codes = feed.routes["route_type"].astype(int).unique()
     return sorted(code for code in codes if code in ROUTE_TYPE_GTFS)
 

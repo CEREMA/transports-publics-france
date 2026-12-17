@@ -11,15 +11,10 @@ from loguru import logger
 from transports_publics_france.config import DAYS_EN
 
 
-def get_active_service_ids(feed, date_str):
+def get_active_service_ids(feed: gk.Feed, date_str: str) -> list[str]:
     """
     Identify active service_id for a given date
     Taking into account calendar and calendar_dates
-    Args:
-        feed: gtfs_kit Feed object
-        date_str (str): Date string in YYYYMMDD format
-    Returns:
-        list[str]: active service_id list
     """
     date_obj = pd.to_datetime(date_str, format="%Y%m%d")
     day_of_week = DAYS_EN[date_obj.weekday()]
@@ -63,7 +58,9 @@ def get_active_service_ids(feed, date_str):
     return service_ids
 
 
-def stops_indicators(feed, active_service_ids: list[str], date_str: str):
+def stops_indicators(
+        feed: gk.Feed, active_service_ids: list[str], date_str: str
+    ) -> pd.DataFrame | None:
     """
     Compute the indicators for each stop:
     - Number of routes served
@@ -72,9 +69,6 @@ def stops_indicators(feed, active_service_ids: list[str], date_str: str):
     - Time of the last departure
     - Time amplitude
     - Mean, minimum and maximum waiting times
-
-    Returns:
-        Panda Dataframe with one row of indicators per stop.
 
     TODO: ajouter le mode des lignes desservant l'arrêt
     Format JSON car plusieurs modes possibles pour un même arrêt

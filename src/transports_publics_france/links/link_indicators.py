@@ -18,7 +18,7 @@ from transports_publics_france.stops.stop_indicators import get_active_service_i
 from transports_publics_france.config import ROUTE_TYPE_GTFS
 
 
-def haversine_dist(lat1, lon1, lat2, lon2):
+def haversine_dist(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """
     Compute the distance between two GPS points in kilometers
     Uses the Haversine formula
@@ -35,7 +35,7 @@ def haversine_dist(lat1, lon1, lat2, lon2):
     return rayon * c
 
 
-def convert_time_to_seconds(temps_str):
+def convert_time_to_seconds(temps_str: str) -> int | None:
     """
     Convert a GTFS time (HH:MM:SS) to seconds
     Handles hours > 24 (e.g., 25:30:00 for 01:30 the next day)
@@ -51,7 +51,7 @@ def convert_time_to_seconds(temps_str):
     return hours * 3600 + minutes * 60 + seconds
 
 
-def prepare_parent_stops_mapping(feed):
+def prepare_parent_stops_mapping(feed: gk.Feed) -> dict:
     """
     mapping between stop_id and parent_station
     If parent_station does not exist, use stop_id as parent
@@ -73,25 +73,11 @@ def prepare_parent_stops_mapping(feed):
     )
 
 
-def freq_links(feed, df_unique_links, service_ids, route_type):
+def freq_links(
+        feed: gk.Feed, df_unique_links: pd.DataFrame, service_ids: list[str], route_type: int
+    ) -> pd.DataFrame | None:
     """
     Frequency and average speed for each unique link
-
-    Parameters:
-    -----------
-    feed : gtfs_kit Feed object
-        Loaded GTFS feed
-    df_unique_links : DataFrame
-        Table of unique links with the columns:
-        stop_depart_parent_id, stop_arrivee_parent_id, troncon_unique_id, etc.
-    service_ids : list
-        List of active service_ids for the analyzed date
-    route_type: int
-        The type of route (0=tram, 3=bus, etc.)
-
-    Returns:
-    --------
-    DataFrame with frequency and average speed per link
     """
     logger.info("\nCalcul de la fréquentation par tronçon unique...")
 
