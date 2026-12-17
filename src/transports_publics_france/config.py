@@ -30,6 +30,19 @@ ROUTE_TYPE_MAP = {
 ROUTE_TYPE_PRIORITY = {"train": 1, "métro": 2, "tramway": 3, "bus": 4, "bus TAD": 4}
 # TODO : traduire les modes ?
 
+ROUTE_TYPE_GTFS = {
+    0: "TRAM",
+    1: "METRO",
+    2: "RAIL",
+    3: "BUS",
+    4: "FERRY",
+    5: "CABLE_TRAM",
+    6: "AERIAL",
+    7: "FUNICULAR",
+    11: "TROLLEYBUS",
+    12: "MONORAIL",
+}
+
 # Clean stop names
 STOPWORDS_FR = {
     "le",
